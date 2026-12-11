@@ -70,6 +70,69 @@ show is_employed
         self.assertEqual(result, 1)
         self.assertIn("Line 1: Variable 'absent' is not defined.", stderr.getvalue())
 
+    def test_supports_decimal_values_and_arithmetic_precedence(self):
+        output = []
+        source = '''
+create price = 99.50
+create total = 10 + 20
+create result = 10 + 5 * 2
+create grouped = (10 + 5) * 2
+create difference = 20 - 5
+create quotient = 10 / 4
+show price
+show total
+show result
+show grouped
+show difference
+show quotient
+'''
+
+        run_source(source, output.append)
+
+        self.assertEqual(output, ["99.5", "30", "20", "30", "15", "2.5"])
+
+    def test_supports_variable_reassignment_and_comparisons(self):
+        output = []
+        source = '''
+create score = 40
+set score = score + 40
+show score
+show score > 50
+show score < 100
+show score == 80
+show score != 70
+'''
+
+        run_source(source, output.append)
+
+        self.assertEqual(output, ["80", "true", "true", "true", "true"])
+
+    def test_comments_are_ignored_but_hashes_in_strings_are_preserved(self):
+        output = []
+        source = '''
+# A whole-line comment
+create message = "value # kept" # trailing comment
+show message # show the value
+'''
+
+        run_source(source, output.append)
+
+        self.assertEqual(output, ["value # kept"])
+
+    def test_expression_errors_include_line_number(self):
+        with self.assertRaisesRegex(ShyamLangError, r"Line 2:.*expression"):
+            run_source("\ncreate result = 1 +\n")
+
+    def test_division_by_zero_is_a_line_numbered_language_error(self):
+        with self.assertRaisesRegex(ShyamLangError, r"Line 1:.*zero"):
+            run_source("create result = 10 / 0")
+
+    def test_reassignment_requires_an_existing_variable(self):
+        with self.assertRaisesRegex(
+            ShyamLangError, r"Line 1: Variable 'score' is not defined\."
+        ):
+            run_source("set score = 10")
+
 
 if __name__ == "__main__":
     unittest.main()

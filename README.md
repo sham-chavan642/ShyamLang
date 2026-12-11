@@ -19,23 +19,38 @@ On Windows, `py main.py hello.shyam` can be used if the Python launcher is insta
 
 ## Language Basics
 
-`show` prints a quoted string or the value of a previously created variable:
+`create` defines a variable. Values can be strings, numbers, booleans, or numeric expressions. `show` prints a value or expression:
 
 ```text
-show "Hello World!"
-
 create name = "Shyam"
 create age = 22
+create price = 99.50
 create is_student = true
 
+show "Hello World!"
 show name
 show age
+show price
 show is_student
 ```
 
-Supported values are double-quoted strings, integers, and the lowercase booleans `true` and `false`. Boolean values print as `true` or `false`. Blank lines are ignored. Commands run from top to bottom, and a variable must be created before it is shown.
+Use `set` to reassign an existing variable:
 
-If a command or variable is invalid, ShyamLang reports the source line and stops with a nonzero exit code.
+```text
+set age = age + 1
+show age
+```
+
+Arithmetic supports `+`, `-`, `*`, and `/`. Parentheses can group expressions; multiplication and division take precedence over addition and subtraction. Comparisons support `>`, `<`, `==`, and `!=` and print `true` or `false`:
+
+```text
+create total = 10 + 20
+create result = 10 + 5 * 2
+show result
+show age > 18
+```
+
+Lines beginning with `#` are comments. A `#` inside a quoted string is preserved. Blank lines are ignored and commands execute from top to bottom. Variables must be created before they are used or reassigned. On invalid syntax or values, ShyamLang reports the source line and stops with a nonzero exit code.
 
 ## Run Tests
 
