@@ -1,5 +1,13 @@
-show "Hello World!"
+remember name as "Shyam"
+remember age as 22
+remember marks as 85.5
+remember isStudent as true
 
-show "Welcome to ShyamLang!"
+say name
+say age
+say marks
+say isStudent
 
-show "My First Programming Language"
+change age to 23
+
+say age

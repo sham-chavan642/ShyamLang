@@ -19,6 +19,27 @@ On Windows, `py main.py hello.shyam` can be used if the Python launcher is insta
 
 ## Language Basics
 
+Use `remember name as value` to define a variable, `say value` to print a value or variable, and `change name to value` to update an existing variable:
+
+```text
+remember name as "Shyam"
+remember age as 22
+remember marks as 85.5
+remember isStudent as true
+
+say name
+say age
+say marks
+say isStudent
+
+change age to 23
+say age
+```
+
+Strings, integers, floating-point numbers, and booleans (`true` and `false`) are supported. A variable must be defined before it is read or changed. Syntax and variable errors include the source line number.
+
+The original `create`, `show`, and `set` commands remain supported. `create name = value` defines a variable, `show value` prints a value, and `set name = value` updates an existing variable.
+
 `create` defines a variable. Values can be strings, numbers, booleans, or numeric expressions. `show` prints a value or expression:
 
 ```text

@@ -8,6 +8,8 @@ from typing import Callable
 
 CREATE_PATTERN = re.compile(r"create\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)")
 SET_PATTERN = re.compile(r"set\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)")
+REMEMBER_PATTERN = re.compile(r"remember\s+([A-Za-z_][A-Za-z0-9_]*)\s+as\s+(.+)")
+CHANGE_PATTERN = re.compile(r"change\s+([A-Za-z_][A-Za-z0-9_]*)\s+to\s+(.+)")
 STRING_PATTERN = re.compile(r'"(?:\\.|[^"\\])*"')
 Value = str | int | float | bool
 
@@ -143,21 +145,31 @@ def run_source(source: str, output: Callable[[str], None] = print) -> None:
         parts = line.split(maxsplit=1)
         command = parts[0]
         argument = parts[1] if len(parts) == 2 else ""
-        if command in {"create", "set"}:
-            pattern = CREATE_PATTERN if command == "create" else SET_PATTERN
+        if command in {"create", "set", "remember", "change"}:
+            pattern = {
+                "create": CREATE_PATTERN,
+                "set": SET_PATTERN,
+                "remember": REMEMBER_PATTERN,
+                "change": CHANGE_PATTERN,
+            }[command]
             match = pattern.fullmatch(line)
             if not match:
+                syntax = {
+                    "create": "create name = expression",
+                    "set": "set name = expression",
+                    "remember": "remember name as value",
+                    "change": "change name to value",
+                }[command]
                 raise ShyamLangError(
-                    f"Line {line_number}: Invalid {command} syntax; "
-                    f"expected {command} name = expression."
+                    f"Line {line_number}: Invalid {command} syntax; expected {syntax}."
                 )
-            if command == "set" and match.group(1) not in variables:
+            if command in {"set", "change"} and match.group(1) not in variables:
                 raise ShyamLangError(
                     f"Line {line_number}: Variable '{match.group(1)}' is not defined."
                 )
             name, value_text = match.groups()
             variables[name] = parse_value(value_text.strip(), line_number, variables)
-        elif command == "show":
+        elif command in {"show", "say"}:
             value = parse_value(argument.strip(), line_number, variables)
             output(display_value(value))
         else:

@@ -133,6 +133,48 @@ show message # show the value
         ):
             run_source("set score = 10")
 
+    def test_remember_say_and_change_support_all_value_types(self):
+        output = []
+        source = '''
+remember name as "Shyam"
+remember age as 22
+remember marks as 85.5
+remember isStudent as true
+remember isEmployed as false
+
+say name
+say age
+say marks
+say isStudent
+say isEmployed
+
+change age to 23
+
+say age
+'''
+
+        run_source(source, output.append)
+
+        self.assertEqual(output, ["Shyam", "22", "85.5", "true", "false", "23"])
+
+    def test_remember_rejects_invalid_syntax_with_line_number(self):
+        with self.assertRaisesRegex(
+            ShyamLangError, r"Line 2: Invalid remember syntax; expected remember name as value\."
+        ):
+            run_source('\nremember age 22')
+
+    def test_say_reports_undefined_variable_with_line_number(self):
+        with self.assertRaisesRegex(
+            ShyamLangError, r"Line 2: Variable 'missing' is not defined\."
+        ):
+            run_source("\nsay missing")
+
+    def test_change_requires_an_existing_variable_with_line_number(self):
+        with self.assertRaisesRegex(
+            ShyamLangError, r"Line 2: Variable 'age' is not defined\."
+        ):
+            run_source("\nchange age to 23")
+
 
 if __name__ == "__main__":
     unittest.main()
