@@ -1,13 +1,16 @@
-remember name as "Shyam"
-remember age as 22
-remember marks as 85.5
-remember isStudent as true
+put name = "Shyam"
+put age = 20
+put a = 10
+put b = 20
 
 say name
 say age
-say marks
-say isStudent
 
-change age to 23
+put total = add a and b
+say total
 
+put result = multiply 5 and 4
+say result
+
+change age to 21
 say age
