@@ -6,11 +6,8 @@ from pathlib import Path
 from typing import Callable
 
 
-PUT_PATTERN = re.compile(r"put\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)")
 CREATE_PATTERN = re.compile(r"create\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)")
 SET_PATTERN = re.compile(r"set\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)")
-REMEMBER_PATTERN = re.compile(r"remember\s+([A-Za-z_][A-Za-z0-9_]*)\s+as\s+(.+)")
-CHANGE_PATTERN = re.compile(r"change\s+([A-Za-z_][A-Za-z0-9_]*)\s+to\s+(.+)")
 STRING_PATTERN = re.compile(r'"(?:\\.|[^"\\])*"')
 ADD_PATTERN = re.compile(r"add\s+(.+?)\s+and\s+(.+)")
 SUBTRACT_PATTERN = re.compile(r"subtract\s+(.+?)\s+from\s+(.+)")
@@ -394,33 +391,32 @@ def run_source(source: str, output: Callable[[str], None] = print) -> None:
             command = parts[0]
             argument = parts[1] if len(parts) == 2 else ""
 
-            if command in {"put", "create", "set", "remember", "change"}:
+            if command in {"create", "set"}:
                 pattern = {
-                    "put": PUT_PATTERN,
                     "create": CREATE_PATTERN,
                     "set": SET_PATTERN,
-                    "remember": REMEMBER_PATTERN,
-                    "change": CHANGE_PATTERN,
                 }[command]
                 match = pattern.fullmatch(line)
                 if not match:
                     syntax = {
-                        "put": "put name = value",
-                        "create": "create name = expression",
-                        "set": "set name = expression",
-                        "remember": "remember name as value",
-                        "change": "change name to value",
+                        "create": "create name = value",
+                        "set": "set name = value",
                     }[command]
                     raise ShyamLangError(
                         f"Line {line_number}: Invalid {command} syntax; expected {syntax}."
                     )
-                if command in {"set", "change"} and match.group(1) not in variables:
-                    raise ShyamLangError(
-                        f"Line {line_number}: Variable '{match.group(1)}' is not defined."
-                    )
+
                 name, value_text = match.groups()
+                if command == "create" and name in variables:
+                    raise ShyamLangError(
+                        f"Line {line_number}: Variable '{name}' is already defined."
+                    )
+                if command == "set" and name not in variables:
+                    raise ShyamLangError(
+                        f"Line {line_number}: Variable '{name}' is not defined."
+                    )
                 variables[name] = parse_value(value_text.strip(), line_number, variables)
-            elif command in {"show", "say"}:
+            elif command == "show":
                 value = parse_value(argument.strip(), line_number, variables)
                 output(display_value(value))
             else:

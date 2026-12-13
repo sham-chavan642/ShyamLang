@@ -133,60 +133,60 @@ show message # show the value
         ):
             run_source("set score = 10")
 
-    def test_remember_say_and_change_support_all_value_types(self):
+    def test_create_supports_all_value_types(self):
         output = []
         source = '''
-remember name as "Shyam"
-remember age as 22
-remember marks as 85.5
-remember isStudent as true
-remember isEmployed as false
+create name = "Shyam"
+create age = 22
+create marks = 85.5
+create isStudent = true
+create isEmployed = false
 
-say name
-say age
-say marks
-say isStudent
-say isEmployed
+show name
+show age
+show marks
+show isStudent
+show isEmployed
 
-change age to 23
+set age = 23
 
-say age
+show age
 '''
 
         run_source(source, output.append)
 
         self.assertEqual(output, ["Shyam", "22", "85.5", "true", "false", "23"])
 
-    def test_remember_rejects_invalid_syntax_with_line_number(self):
+    def test_duplicate_create_reports_line_number(self):
         with self.assertRaisesRegex(
-            ShyamLangError, r"Line 2: Invalid remember syntax; expected remember name as value\."
+            ShyamLangError, r"Line 3: Variable 'age' is already defined\."
         ):
-            run_source('\nremember age 22')
+            run_source("\ncreate age = 20\ncreate age = 21")
 
-    def test_say_reports_undefined_variable_with_line_number(self):
+    def test_show_reports_undefined_variable_with_line_number(self):
         with self.assertRaisesRegex(
             ShyamLangError, r"Line 2: Variable 'missing' is not defined\."
         ):
-            run_source("\nsay missing")
+            run_source("\nshow missing")
 
-    def test_change_requires_an_existing_variable_with_line_number(self):
+    def test_set_requires_an_existing_variable_with_line_number(self):
         with self.assertRaisesRegex(
             ShyamLangError, r"Line 2: Variable 'age' is not defined\."
         ):
-            run_source("\nchange age to 23")
+            run_source("\nset age = 23")
 
-    def test_official_put_syntax_supports_all_value_types(self):
+    def test_official_create_syntax_supports_all_value_types(self):
         output = []
         source = '''
-put name = "Shyam"
-put age = 20
-put marks = 85.5
-put isStudent = true
+create name = "Shyam"
+create age   =   20
+create marks = 85.5
+create isStudent = true
 
-say name
-say age
-say marks
-say isStudent
+show name
+show age
+show marks
+show isStudent
 '''
 
         run_source(source, output.append)
@@ -196,22 +196,22 @@ say isStudent
     def test_example_program_with_variable_calculations(self):
         output = []
         source = '''
-put name = "Shyam"
-put age = 20
-put a = 10
-put b = 20
+create name = "Shyam"
+create age = 20
+create a = 10
+create b = 20
 
-say name
-say age
+show name
+show age
 
-put total = add a and b
-say total
+create total = add a and b
+show total
 
-put result = multiply 5 and 4
-say result
+create result = multiply 5 and 4
+show result
 
-change age to 21
-say age
+set age = 21
+show age
 '''
 
         run_source(source, output.append)
@@ -221,13 +221,13 @@ say age
     def test_english_arithmetic_operations(self):
         output = []
         source = '''
-put a = 10
-put b = 20
-say add a and b
-say subtract 10 from 20
-say multiply 5 and 4
-say divide 20 by 5
-say remainder of 10 divided by 3
+create a = 10
+create b = 20
+show add a and b
+show subtract 10 from 20
+show multiply 5 and 4
+show divide 20 by 5
+show remainder of 10 divided by 3
 '''
 
         run_source(source, output.append)
@@ -237,41 +237,41 @@ say remainder of 10 divided by 3
     def test_arithmetic_results_can_be_stored_and_calculated(self):
         output = []
         source = '''
-put a = 12
-put b = 4
-put quotient = divide a by b
-put doubled = multiply quotient and 3
-say doubled
+create a = 12
+create b = 4
+create quotient = divide a by b
+create doubled = multiply quotient and 3
+show doubled
 '''
 
         run_source(source, output.append)
 
         self.assertEqual(output, ["9.0"])
 
-    def test_put_rejects_invalid_syntax_with_line_number(self):
+    def test_create_rejects_invalid_syntax_with_line_number(self):
         with self.assertRaisesRegex(
-            ShyamLangError, r"Line 2: Invalid put syntax; expected put name = value\."
+            ShyamLangError, r"Line 2: Invalid create syntax; expected create name = value\."
         ):
-            run_source("\nput age 20")
+            run_source("\ncreate age 20")
 
     def test_arithmetic_rejects_non_numeric_operands(self):
         with self.assertRaisesRegex(
             ShyamLangError, r"Line 3: Arithmetic requires numeric operands\."
         ):
-            run_source('\nput name = "Shyam"\nput result = add name and 10')
+            run_source('\ncreate name = "Shyam"\ncreate result = add name and 10')
 
     def test_english_division_by_zero_is_a_line_numbered_error(self):
         with self.assertRaisesRegex(ShyamLangError, r"Line 1: Division by zero\."):
-            run_source("put result = divide 20 by 0")
+            run_source("create result = divide 20 by 0")
 
     def test_if_else_adult_example(self):
         output = []
         run_source('''
-put age = 20
+create age = 20
 if age is greater than 18
-    say "Adult"
+    show "Adult"
 else
-    say "Minor"
+    show "Minor"
 end
 ''', output.append)
         self.assertEqual(output, ["Adult"])
@@ -279,13 +279,13 @@ end
     def test_else_if_grade_example(self):
         output = []
         run_source('''
-put marks = 85
+create marks = 85
 if marks is greater than or equal to 90
-    say "Grade A"
+    show "Grade A"
 else if marks is greater than or equal to 75
-    say "Grade B"
+    show "Grade B"
 else
-    say "Grade C"
+    show "Grade C"
 end
 ''', output.append)
         self.assertEqual(output, ["Grade B"])
@@ -293,12 +293,12 @@ end
     def test_and_logical_operator_example(self):
         output = []
         run_source('''
-put age = 22
-put hasID = true
+create age = 22
+create hasID = true
 if age is greater than 18 and hasID is equal to true
-    say "Entry allowed"
+    show "Entry allowed"
 else
-    say "Entry denied"
+    show "Entry denied"
 end
 ''', output.append)
         self.assertEqual(output, ["Entry allowed"])
@@ -306,13 +306,13 @@ end
     def test_or_and_not_logical_operators(self):
         output = []
         run_source('''
-put isAdmin = false
-put hasID = true
+create isAdmin = false
+create hasID = true
 if isAdmin is equal to true or hasID is equal to true
-    say "or worked"
+    show "or worked"
 end
 if not isAdmin is equal to true
-    say "not worked"
+    show "not worked"
 end
 ''', output.append)
         self.assertEqual(output, ["or worked", "not worked"])
@@ -320,24 +320,24 @@ end
     def test_all_comparison_operators(self):
         output = []
         run_source('''
-put n = 10
+create n = 10
 if n is less than 11
-    say "less"
+    show "less"
 end
 if n is greater than 9
-    say "greater"
+    show "greater"
 end
 if n is equal to 10
-    say "equal"
+    show "equal"
 end
 if n is not equal to 11
-    say "not equal"
+    show "not equal"
 end
 if n is greater than or equal to 10
-    say "gte"
+    show "gte"
 end
 if n is less than or equal to 10
-    say "lte"
+    show "lte"
 end
 ''', output.append)
         self.assertEqual(output, ["less", "greater", "equal", "not equal", "gte", "lte"])
@@ -345,16 +345,16 @@ end
     def test_nested_if_statements(self):
         output = []
         run_source('''
-put age = 20
-put hasID = true
+create age = 20
+create hasID = true
 if age is greater than 18
     if hasID is equal to true
-        say "Allowed"
+        show "Allowed"
     else
-        say "ID required"
+        show "ID required"
     end
 else
-    say "Too young"
+    show "Too young"
 end
 ''', output.append)
         self.assertEqual(output, ["Allowed"])
@@ -362,12 +362,12 @@ end
     def test_false_condition_does_not_execute_inner_statements(self):
         output = []
         run_source('''
-put age = 15
+create age = 15
 if age is greater than 18
-    say "wrong"
-    put changed = 1
+    show "wrong"
+    create changed = 1
 end
-say age
+show age
 ''', output.append)
         self.assertEqual(output, ["15"])
 
@@ -375,7 +375,7 @@ say age
         with self.assertRaisesRegex(
             ShyamLangError, r"Line 2: Missing end for if statement\."
         ):
-            run_source('\nif true\n    say "missing end"')
+            run_source('\nif true\n    show "missing end"')
 
     def test_unexpected_else_reports_line_number(self):
         with self.assertRaisesRegex(

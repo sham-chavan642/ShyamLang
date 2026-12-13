@@ -19,29 +19,28 @@ On Windows, `py main.py hello.shyam` can be used if the Python launcher is insta
 
 ## Language Basics
 
-Use the official `put name = value` syntax to define a variable:
+Use `create name = value` to declare a variable:
 
 ```text
-put name = "Shyam"
-put age = 20
-put marks = 85.5
-put isStudent = true
+create name = "Shyam"
+create age = 20
+create marks = 85.5
+create isStudent = true
 
-say name
-say age
-say marks
-say isStudent
+show name
+show age
+show marks
+show isStudent
 
-change age to 21
-say age
+set age = 21
+show age
 ```
 
-Strings, integers, floating-point numbers, and booleans (`true` and `false`) are supported. A variable must be defined before it is read or changed. Syntax and variable errors include the source line number.
+Strings, integers, floating-point numbers, and booleans (`true` and `false`) are supported. A variable must be declared before it is displayed or updated. Declaring an existing variable with `create` is an error, and syntax or variable errors include the source line number.
 
-The original `remember`, `create`, `show`, and `set` commands remain supported for existing programs:
+The official commands are:
 
-- `remember name as value` defines a variable
-- `create name = value` defines a variable
+- `create name = value` declares a variable
 - `show value` prints a value
 - `set name = value` updates an existing variable
 
@@ -80,21 +79,21 @@ remainder of 10 divided by 3
 Operations can use variables and store their results:
 
 ```text
-put a = 10
-put b = 20
-put total = add a and b
-put result = multiply 5 and 4
-say total
-say result
+create a = 10
+create b = 20
+create total = add a and b
+create result = multiply 5 and 4
+show total
+show result
 ```
 
 Python-style arithmetic (`+`, `-`, `*`, `/`, and `%`) also remains supported in expressions. Parentheses can group expressions; multiplication and division take precedence over addition and subtraction. Comparisons support `>`, `<`, `==`, and `!=` and print `true` or `false`:
 
 ```text
-put total = 10 + 20
-put result = 10 + 5 * 2
-say result
-say age > 18
+create total = 10 + 20
+create result = 10 + 5 * 2
+show result
+show age > 18
 ```
 
 Division by zero is rejected with a line-numbered error.
@@ -104,12 +103,12 @@ Division by zero is rejected with a line-numbered error.
 Use `if`, `else if`, `else`, and `end` for conditional execution. Each `if` block must have one matching `end`:
 
 ```text
-put age = 20
+create age = 20
 
 if age is greater than 18
-    say "Adult"
+    show "Adult"
 else
-    say "Minor"
+    show "Minor"
 end
 ```
 
@@ -125,27 +124,27 @@ Supported comparison phrases are:
 Grades can be selected with `else if`:
 
 ```text
-put marks = 85
+create marks = 85
 
 if marks is greater than or equal to 90
-    say "Grade A"
+    show "Grade A"
 else if marks is greater than or equal to 75
-    say "Grade B"
+    show "Grade B"
 else
-    say "Grade C"
+    show "Grade C"
 end
 ```
 
 Conditions can use `and`, `or`, and `not`:
 
 ```text
-put age = 22
-put hasID = true
+create age = 22
+create hasID = true
 
 if age is greater than 18 and hasID is equal to true
-    say "Entry allowed"
+    show "Entry allowed"
 else
-    say "Entry denied"
+    show "Entry denied"
 end
 ```
 

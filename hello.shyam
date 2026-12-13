@@ -1,16 +1,12 @@
-put name = "Shyam"
-put age = 20
-put a = 10
-put b = 20
+create name = "Shyam"
+create age = 20
+create marks = 85.5
+create isStudent = true
 
-say name
-say age
+show name
+show age
+show marks
+show isStudent
 
-put total = add a and b
-say total
-
-put result = multiply 5 and 4
-say result
-
-change age to 21
-say age
+set age = 21
+show age
