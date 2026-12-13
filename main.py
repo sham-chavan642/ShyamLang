@@ -6,11 +6,17 @@ from pathlib import Path
 from typing import Callable
 
 
+PUT_PATTERN = re.compile(r"put\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)")
 CREATE_PATTERN = re.compile(r"create\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)")
 SET_PATTERN = re.compile(r"set\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)")
 REMEMBER_PATTERN = re.compile(r"remember\s+([A-Za-z_][A-Za-z0-9_]*)\s+as\s+(.+)")
 CHANGE_PATTERN = re.compile(r"change\s+([A-Za-z_][A-Za-z0-9_]*)\s+to\s+(.+)")
 STRING_PATTERN = re.compile(r'"(?:\\.|[^"\\])*"')
+ADD_PATTERN = re.compile(r"add\s+(.+?)\s+and\s+(.+)")
+SUBTRACT_PATTERN = re.compile(r"subtract\s+(.+?)\s+from\s+(.+)")
+MULTIPLY_PATTERN = re.compile(r"multiply\s+(.+?)\s+and\s+(.+)")
+DIVIDE_PATTERN = re.compile(r"divide\s+(.+?)\s+by\s+(.+)")
+REMAINDER_PATTERN = re.compile(r"remainder\s+of\s+(.+?)\s+divided\s+by\s+(.+)")
 Value = str | int | float | bool
 
 
@@ -54,6 +60,10 @@ class ExpressionEvaluator:
                 if right == 0:
                     raise ShyamLangError(f"Line {self.line_number}: Division by zero.")
                 return left / right
+            if isinstance(node.op, ast.Mod):
+                if right == 0:
+                    raise ShyamLangError(f"Line {self.line_number}: Division by zero.")
+                return left % right
 
         if isinstance(node, ast.Compare) and len(node.ops) == 1:
             left = self.evaluate(node.left)
@@ -103,7 +113,55 @@ def parse_string(text: str, line_number: int) -> str:
     return value
 
 
+def parse_english_arithmetic(
+    text: str, line_number: int, variables: dict[str, Value]
+) -> Value | None:
+    operations = (
+        (ADD_PATTERN, "add left and right", "add"),
+        (SUBTRACT_PATTERN, "subtract left from right", "subtract"),
+        (MULTIPLY_PATTERN, "multiply left and right", "multiply"),
+        (DIVIDE_PATTERN, "divide left by right", "divide"),
+        (REMAINDER_PATTERN, "remainder of left divided by right", "remainder"),
+    )
+
+    for pattern, syntax, operation in operations:
+        match = pattern.fullmatch(text)
+        if not match:
+            continue
+
+        left_text, right_text = match.groups()
+        left = parse_value(left_text.strip(), line_number, variables)
+        right = parse_value(right_text.strip(), line_number, variables)
+        for value in (left, right):
+            if type(value) not in (int, float):
+                raise ShyamLangError(
+                    f"Line {line_number}: Arithmetic requires numeric operands."
+                )
+
+        if operation == "add":
+            return left + right
+        if operation == "subtract":
+            return right - left
+        if operation == "multiply":
+            return left * right
+        if right == 0:
+            raise ShyamLangError(f"Line {line_number}: Division by zero.")
+        if operation == "divide":
+            return left / right
+        return left % right
+
+    arithmetic_words = ("add", "subtract", "multiply", "divide", "remainder")
+    if text.split(maxsplit=1)[0] in arithmetic_words:
+        raise ShyamLangError(
+            f"Line {line_number}: Invalid arithmetic syntax; expected an English arithmetic operation."
+        )
+    return None
+
+
 def parse_value(text: str, line_number: int, variables: dict[str, Value]) -> Value:
+    english_result = parse_english_arithmetic(text, line_number, variables)
+    if english_result is not None:
+        return english_result
     if text.startswith('"'):
         return parse_string(text, line_number)
     if text == "true":
@@ -117,6 +175,100 @@ def display_value(value: Value) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     return str(value)
+
+
+COMPARISON_PATTERNS = (
+    (re.compile(r"^(.+?)\s+is\s+greater\s+than\s+or\s+equal\s+to\s+(.+)$"), "gte"),
+    (re.compile(r"^(.+?)\s+is\s+less\s+than\s+or\s+equal\s+to\s+(.+)$"), "lte"),
+    (re.compile(r"^(.+?)\s+is\s+greater\s+than\s+(.+)$"), "gt"),
+    (re.compile(r"^(.+?)\s+is\s+less\s+than\s+(.+)$"), "lt"),
+    (re.compile(r"^(.+?)\s+is\s+equal\s+to\s+(.+)$"), "eq"),
+    (re.compile(r"^(.+?)\s+is\s+not\s+equal\s+to\s+(.+)$"), "ne"),
+)
+
+
+def split_logical(text: str, keyword: str) -> list[str] | None:
+    parts: list[str] = []
+    start = 0
+    in_string = False
+    escaped = False
+    index = 0
+    keyword_pattern = f" {keyword} "
+
+    while index < len(text):
+        character = text[index]
+        if in_string and escaped:
+            escaped = False
+        elif in_string and character == "\\":
+            escaped = True
+        elif character == '"':
+            in_string = not in_string
+        elif not in_string and text.startswith(keyword_pattern, index):
+            prefix = text[:index].strip().lower()
+            if keyword == "or" and (
+                prefix.endswith("is greater than")
+                or prefix.endswith("is less than")
+            ):
+                index += 1
+                continue
+            parts.append(text[start:index].strip())
+            start = index + len(keyword_pattern)
+            index = start
+            continue
+        index += 1
+
+    if not parts:
+        return None
+    parts.append(text[start:].strip())
+    if any(not part for part in parts):
+        return None
+    return parts
+
+
+def evaluate_condition(text: str, variables: dict[str, Value], line_number: int) -> bool:
+    text = text.strip()
+
+    or_parts = split_logical(text, "or")
+    if or_parts:
+        return any(evaluate_condition(part, variables, line_number) for part in or_parts)
+
+    and_parts = split_logical(text, "and")
+    if and_parts:
+        return all(evaluate_condition(part, variables, line_number) for part in and_parts)
+
+    if text.startswith("not "):
+        return not evaluate_condition(text[4:].strip(), variables, line_number)
+
+    for pattern, operation in COMPARISON_PATTERNS:
+        match = pattern.fullmatch(text)
+        if match:
+            left_text, right_text = match.groups()
+            left = parse_value(left_text.strip(), line_number, variables)
+            right = parse_value(right_text.strip(), line_number, variables)
+
+            if operation in {"gt", "lt", "gte", "lte"}:
+                if type(left) not in (int, float) or type(right) not in (int, float):
+                    raise ShyamLangError(
+                        f"Line {line_number}: Comparison requires numeric operands."
+                    )
+
+            if operation == "gt":
+                return left > right
+            if operation == "lt":
+                return left < right
+            if operation == "gte":
+                return left >= right
+            if operation == "lte":
+                return left <= right
+            if operation == "eq":
+                return left == right
+            return left != right
+
+    if any(marker in text for marker in ("is greater", "is less", "is equal", "is not equal")):
+        raise ShyamLangError(f"Line {line_number}: Invalid comparison syntax.")
+
+    value = parse_value(text, line_number, variables)
+    return bool(value)
 
 
 def strip_comment(line: str) -> str:
@@ -136,44 +288,153 @@ def strip_comment(line: str) -> str:
 
 def run_source(source: str, output: Callable[[str], None] = print) -> None:
     variables: dict[str, Value] = {}
+    lines: list[tuple[int, str]] = []
 
     for line_number, raw_line in enumerate(source.splitlines(), start=1):
         line = strip_comment(raw_line).strip()
-        if not line:
-            continue
+        if line:
+            lines.append((line_number, line))
 
-        parts = line.split(maxsplit=1)
-        command = parts[0]
-        argument = parts[1] if len(parts) == 2 else ""
-        if command in {"create", "set", "remember", "change"}:
-            pattern = {
-                "create": CREATE_PATTERN,
-                "set": SET_PATTERN,
-                "remember": REMEMBER_PATTERN,
-                "change": CHANGE_PATTERN,
-            }[command]
-            match = pattern.fullmatch(line)
-            if not match:
-                syntax = {
-                    "create": "create name = expression",
-                    "set": "set name = expression",
-                    "remember": "remember name as value",
-                    "change": "change name to value",
+    def parse_block(
+        index: int, stop_markers: set[str]
+    ) -> tuple[list[tuple], int, tuple[int, str] | None]:
+        statements: list[tuple] = []
+
+        while index < len(lines):
+            line_number, line = lines[index]
+
+            if line == "end" and "end" in stop_markers:
+                return statements, index + 1, (line_number, "end")
+            if line == "else" and "else" in stop_markers:
+                return statements, index + 1, (line_number, "else")
+            if line.startswith("else if ") and "else if" in stop_markers:
+                condition = line[len("else if "):].strip()
+                if not condition:
+                    raise ShyamLangError(
+                        f"Line {line_number}: Invalid else if syntax; expected a condition."
+                    )
+                return statements, index + 1, (line_number, f"else if {condition}")
+
+            if line.startswith("end"):
+                raise ShyamLangError(
+                    f"Line {line_number}: Invalid end syntax; expected 'end'."
+                )
+            if line == "else" or line.startswith("else if"):
+                raise ShyamLangError(
+                    f"Line {line_number}: Unexpected else; else must follow an if block."
+                )
+
+            if line == "if" or line.startswith("if "):
+                condition = line[2:].strip() if line != "if" else ""
+                if not condition:
+                    raise ShyamLangError(
+                        f"Line {line_number}: Invalid if syntax; expected a condition."
+                    )
+
+                then_statements, index, marker = parse_block(
+                    index + 1, {"else", "else if", "end"}
+                )
+                else_if_branches: list[tuple[int, str, list[tuple]]] = []
+                else_statements: list[tuple] = []
+
+                while marker and marker[1].startswith("else if "):
+                    else_line_number, marker_text = marker
+                    else_condition = marker_text[len("else if "):].strip()
+                    branch_statements, index, marker = parse_block(
+                        index, {"else", "else if", "end"}
+                    )
+                    else_if_branches.append(
+                        (else_line_number, else_condition, branch_statements)
+                    )
+
+                if marker and marker[1] == "else":
+                    else_statements, index, marker = parse_block(index, {"end"})
+
+                if not marker or marker[1] != "end":
+                    raise ShyamLangError(
+                        f"Line {line_number}: Missing end for if statement."
+                    )
+
+                statements.append(
+                    (
+                        "if",
+                        line_number,
+                        condition,
+                        then_statements,
+                        else_if_branches,
+                        else_statements,
+                    )
+                )
+                continue
+
+            statements.append(("statement", line_number, line))
+            index += 1
+
+        return statements, index, None
+
+    def execute_statements(statements: list[tuple]) -> None:
+        for node in statements:
+            if node[0] == "if":
+                _, line_number, condition, then_nodes, else_if_branches, else_nodes = node
+                if evaluate_condition(condition, variables, line_number):
+                    execute_statements(then_nodes)
+                else:
+                    branch_executed = False
+                    for else_line_number, else_condition, branch_nodes in else_if_branches:
+                        if evaluate_condition(else_condition, variables, else_line_number):
+                            execute_statements(branch_nodes)
+                            branch_executed = True
+                            break
+                    if not branch_executed:
+                        execute_statements(else_nodes)
+                continue
+
+            _, line_number, line = node
+            parts = line.split(maxsplit=1)
+            command = parts[0]
+            argument = parts[1] if len(parts) == 2 else ""
+
+            if command in {"put", "create", "set", "remember", "change"}:
+                pattern = {
+                    "put": PUT_PATTERN,
+                    "create": CREATE_PATTERN,
+                    "set": SET_PATTERN,
+                    "remember": REMEMBER_PATTERN,
+                    "change": CHANGE_PATTERN,
                 }[command]
+                match = pattern.fullmatch(line)
+                if not match:
+                    syntax = {
+                        "put": "put name = value",
+                        "create": "create name = expression",
+                        "set": "set name = expression",
+                        "remember": "remember name as value",
+                        "change": "change name to value",
+                    }[command]
+                    raise ShyamLangError(
+                        f"Line {line_number}: Invalid {command} syntax; expected {syntax}."
+                    )
+                if command in {"set", "change"} and match.group(1) not in variables:
+                    raise ShyamLangError(
+                        f"Line {line_number}: Variable '{match.group(1)}' is not defined."
+                    )
+                name, value_text = match.groups()
+                variables[name] = parse_value(value_text.strip(), line_number, variables)
+            elif command in {"show", "say"}:
+                value = parse_value(argument.strip(), line_number, variables)
+                output(display_value(value))
+            else:
                 raise ShyamLangError(
-                    f"Line {line_number}: Invalid {command} syntax; expected {syntax}."
+                    f"Line {line_number}: Unknown command '{command}'."
                 )
-            if command in {"set", "change"} and match.group(1) not in variables:
-                raise ShyamLangError(
-                    f"Line {line_number}: Variable '{match.group(1)}' is not defined."
-                )
-            name, value_text = match.groups()
-            variables[name] = parse_value(value_text.strip(), line_number, variables)
-        elif command in {"show", "say"}:
-            value = parse_value(argument.strip(), line_number, variables)
-            output(display_value(value))
-        else:
-            raise ShyamLangError(f"Line {line_number}: Unknown command '{command}'.")
+
+    statements, _, marker = parse_block(0, set())
+    if marker:
+        line_number, text = marker
+        raise ShyamLangError(
+            f"Line {line_number}: Unexpected '{text}'; no matching if block."
+        )
+    execute_statements(statements)
 
 
 def main(argv: list[str] | None = None) -> int:
