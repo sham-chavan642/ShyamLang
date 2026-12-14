@@ -98,6 +98,36 @@ show age > 18
 
 Division by zero is rejected with a line-numbered error.
 
+## Day 3 Features
+
+Use `ask` to request user input. The entered text is stored in the special `answer` variable:
+
+```text
+ask "Enter your name"
+create name = answer
+show name
+```
+
+Strings can be joined with `+`, and expressions can mix string and variable values:
+
+```text
+create greeting = "Hello " + name
+create scoreText = "Score: " + 85
+show greeting
+```
+
+Use `length of` to get a string's character count and `type of` to inspect a value:
+
+```text
+show length of name
+show type of name
+show type of age
+show type of marks
+show type of isStudent
+```
+
+Type names are `string`, `integer`, `float`, and `boolean`. Division by zero and malformed commands report the source line number.
+
 ## Conditional Statements
 
 Use `if`, `else if`, `else`, and `end` for conditional execution. Each `if` block must have one matching `end`:

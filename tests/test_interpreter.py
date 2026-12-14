@@ -389,6 +389,72 @@ show age
         ):
             run_source('if 10 is greater than\nend')
 
+    def test_ask_stores_input_in_answer(self):
+        output = []
+        prompts = []
+
+        def fake_input(prompt):
+            prompts.append(prompt)
+            return "Shyam"
+
+        run_source(
+            'ask "Enter your name"\ncreate name = answer\nshow name',
+            output.append,
+            fake_input,
+        )
+
+        self.assertEqual(prompts, ["Enter your name"])
+        self.assertEqual(output, ["Shyam"])
+
+    def test_ask_requires_a_string_prompt(self):
+        with self.assertRaisesRegex(
+            ShyamLangError, r'Line 1: Invalid ask syntax; expected ask "prompt"\.'
+        ):
+            run_source("ask")
+
+    def test_string_concatenation_with_variables_and_values(self):
+        output = []
+        run_source(
+            'create name = "Shyam"\ncreate greeting = "Hello " + name\ncreate score = "Score: " + 85\nshow greeting\nshow score',
+            output.append,
+        )
+        self.assertEqual(output, ["Hello Shyam", "Score: 85"])
+
+    def test_string_length_and_type_built_ins(self):
+        output = []
+        run_source(
+            'create name = "Shyam"\ncreate age = 20\ncreate marks = 85.5\ncreate ok = true\nshow length of name\nshow type of name\nshow type of age\nshow type of marks\nshow type of ok',
+            output.append,
+        )
+        self.assertEqual(output, ["5", "string", "integer", "float", "boolean"])
+
+    def test_length_rejects_non_string_value_with_line_number(self):
+        with self.assertRaisesRegex(
+            ShyamLangError, r"Line 2: length requires a string value\."
+        ):
+            run_source("create age = 20\nshow length of age")
+
+    def test_day_three_example_program(self):
+        output = []
+        run_source(
+            '''# ShyamLang Day 3
+ask "Enter your name"
+create name = answer
+create greeting = "Hello " + name
+show greeting
+create age = 20
+create marks = 85.5
+show length of name
+show type of age
+show type of marks''',
+            output.append,
+            lambda prompt: "Shyam",
+        )
+        self.assertEqual(
+            output,
+            ["Hello Shyam", "5", "integer", "float"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

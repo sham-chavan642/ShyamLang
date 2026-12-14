@@ -27,7 +27,7 @@ class ExpressionEvaluator:
         self.line_number = line_number
 
     def evaluate(self, node: ast.expr) -> Value:
-        if isinstance(node, ast.Constant) and type(node.value) in (int, float, bool):
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float, bool, str):
             return node.value
 
         if isinstance(node, ast.Name):
@@ -45,10 +45,15 @@ class ExpressionEvaluator:
         if isinstance(node, ast.BinOp):
             left = self.evaluate(node.left)
             right = self.evaluate(node.right)
+            if isinstance(node.op, ast.Add):
+                if isinstance(left, str) or isinstance(right, str):
+                    return display_value(left) + display_value(right)
+                self.require_number(left)
+                self.require_number(right)
+                return left + right
+
             self.require_number(left)
             self.require_number(right)
-            if isinstance(node.op, ast.Add):
-                return left + right
             if isinstance(node.op, ast.Sub):
                 return left - right
             if isinstance(node.op, ast.Mult):
@@ -159,7 +164,7 @@ def parse_value(text: str, line_number: int, variables: dict[str, Value]) -> Val
     english_result = parse_english_arithmetic(text, line_number, variables)
     if english_result is not None:
         return english_result
-    if text.startswith('"'):
+    if STRING_PATTERN.fullmatch(text):
         return parse_string(text, line_number)
     if text == "true":
         return True
@@ -172,6 +177,18 @@ def display_value(value: Value) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     return str(value)
+
+
+def get_type_name(value: Value) -> str:
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, str):
+        return "string"
+    if type(value) is int:
+        return "integer"
+    if type(value) is float:
+        return "float"
+    raise ShyamLangError("Unsupported value type.")
 
 
 COMPARISON_PATTERNS = (
@@ -283,7 +300,11 @@ def strip_comment(line: str) -> str:
     return line
 
 
-def run_source(source: str, output: Callable[[str], None] = print) -> None:
+def run_source(
+    source: str,
+    output: Callable[[str], None] = print,
+    input_fn: Callable[[str], str] = input,
+) -> None:
     variables: dict[str, Value] = {}
     lines: list[tuple[int, str]] = []
 
@@ -417,8 +438,41 @@ def run_source(source: str, output: Callable[[str], None] = print) -> None:
                     )
                 variables[name] = parse_value(value_text.strip(), line_number, variables)
             elif command == "show":
-                value = parse_value(argument.strip(), line_number, variables)
+                show_argument = argument.strip()
+
+                if show_argument.startswith("length of "):
+                    target = show_argument[len("length of "):].strip()
+                    if not target:
+                        raise ShyamLangError(
+                            f"Line {line_number}: Invalid length syntax; expected 'length of name'."
+                        )
+                    value = parse_value(target, line_number, variables)
+                    if not isinstance(value, str):
+                        raise ShyamLangError(
+                            f"Line {line_number}: length requires a string value."
+                        )
+                    output(str(len(value)))
+                    continue
+
+                if show_argument.startswith("type of "):
+                    target = show_argument[len("type of "):].strip()
+                    if not target:
+                        raise ShyamLangError(
+                            f"Line {line_number}: Invalid type syntax; expected 'type of name'."
+                        )
+                    value = parse_value(target, line_number, variables)
+                    output(get_type_name(value))
+                    continue
+
+                value = parse_value(show_argument, line_number, variables)
                 output(display_value(value))
+            elif command == "ask":
+                if not argument:
+                    raise ShyamLangError(
+                        f"Line {line_number}: Invalid ask syntax; expected ask \"prompt\"."
+                    )
+                prompt = parse_string(argument, line_number)
+                variables["answer"] = input_fn(prompt)
             else:
                 raise ShyamLangError(
                     f"Line {line_number}: Unknown command '{command}'."
