@@ -4,10 +4,33 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from main import ShyamLangError, main, run_source
+from ShyamLang.main import ShyamLangError, main, run_source
 
 
 class ShyamLangInterpreterTests(unittest.TestCase):
+    def test_string_methods_uppercase_lowercase(self):
+        output = []
+        run_source(
+            'create name = "shyam chavan"\nshow uppercase name\nshow lowercase name',
+            output.append,
+        )
+        self.assertEqual(output, ["SHYAM CHAVAN", "shyam chavan"])
+
+    def test_string_length_and_array_length(self):
+        output = []
+        run_source(
+            'create name = "shyam"\nshow length of name\ncreate arr = [1, 2, 3]\nshow length of arr',
+            output.append,
+        )
+        self.assertEqual(output, ["5", "3"])
+
+    def test_uppercase_lowercase_errors(self):
+        with self.assertRaisesRegex(ShyamLangError, r"Line 1: uppercase requires a string value."):
+            run_source("show uppercase 123")
+        with self.assertRaisesRegex(ShyamLangError, r"Line 1: lowercase requires a string value."):
+            run_source("show lowercase true")
+        with self.assertRaisesRegex(ShyamLangError, r"Line 2: length requires a string or array value."):
+            run_source("create n = 10\nshow length of n")
     def test_shows_string_and_stored_values(self):
         output = []
         source = '''

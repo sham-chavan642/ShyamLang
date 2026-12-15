@@ -164,6 +164,25 @@ def parse_value(text: str, line_number: int, variables: dict[str, Value]) -> Val
     english_result = parse_english_arithmetic(text, line_number, variables)
     if english_result is not None:
         return english_result
+    # String methods: uppercase, lowercase, length
+    if text.startswith("uppercase "):
+        target = text[len("uppercase "):].strip()
+        value = parse_value(target, line_number, variables)
+        if not isinstance(value, str):
+            raise ShyamLangError(f"Line {line_number}: uppercase requires a string value.")
+        return value.upper()
+    if text.startswith("lowercase "):
+        target = text[len("lowercase "):].strip()
+        value = parse_value(target, line_number, variables)
+        if not isinstance(value, str):
+            raise ShyamLangError(f"Line {line_number}: lowercase requires a string value.")
+        return value.lower()
+    if text.startswith("length of "):
+        target = text[len("length of "):].strip()
+        value = parse_value(target, line_number, variables)
+        if isinstance(value, str) or isinstance(value, list):
+            return len(value)
+        raise ShyamLangError(f"Line {line_number}: length requires a string or array value.")
     if STRING_PATTERN.fullmatch(text):
         return parse_string(text, line_number)
     if text == "true":
@@ -439,20 +458,6 @@ def run_source(
                 variables[name] = parse_value(value_text.strip(), line_number, variables)
             elif command == "show":
                 show_argument = argument.strip()
-
-                if show_argument.startswith("length of "):
-                    target = show_argument[len("length of "):].strip()
-                    if not target:
-                        raise ShyamLangError(
-                            f"Line {line_number}: Invalid length syntax; expected 'length of name'."
-                        )
-                    value = parse_value(target, line_number, variables)
-                    if not isinstance(value, str):
-                        raise ShyamLangError(
-                            f"Line {line_number}: length requires a string value."
-                        )
-                    output(str(len(value)))
-                    continue
 
                 if show_argument.startswith("type of "):
                     target = show_argument[len("type of "):].strip()
