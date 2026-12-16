@@ -87,7 +87,7 @@ show total
 show result
 ```
 
-Python-style arithmetic (`+`, `-`, `*`, `/`, and `%`) also remains supported in expressions. Parentheses can group expressions; multiplication and division take precedence over addition and subtraction. Comparisons support `>`, `<`, `==`, and `!=` and print `true` or `false`:
+Python-style arithmetic (`+`, `-`, `*`, `/`, and `%`) also remains supported in expressions. Parentheses can group expressions; multiplication and division take precedence over addition and subtraction. Comparisons support `>`, `<`, `>=`, `<=`, `==`, and `!=` and print `true` or `false`:
 
 ```text
 create total = 10 + 20
@@ -135,14 +135,14 @@ Use `if`, `else if`, `else`, and `end` for conditional execution. Each `if` bloc
 ```text
 create age = 20
 
-if age is greater than 18
-    show "Adult"
+if age > 18
+    show "You are an adult"
 else
-    show "Minor"
+    show "You are a minor"
 end
 ```
 
-Supported comparison phrases are:
+Conditions support the symbolic comparison operators `>`, `<`, `>=`, `<=`, `==`, and `!=`. Relational comparisons require numbers; equality comparisons also work with strings and booleans. Existing variables and supported literal values can be used in a condition. Comparison phrases are also supported:
 
 - `is greater than`
 - `is less than`

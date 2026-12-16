@@ -291,13 +291,64 @@ show doubled
         output = []
         run_source('''
 create age = 20
-if age is greater than 18
-    show "Adult"
+if age > 18
+    show "You are an adult"
 else
-    show "Minor"
+    show "You are a minor"
 end
 ''', output.append)
-        self.assertEqual(output, ["Adult"])
+        self.assertEqual(output, ["You are an adult"])
+
+    def test_symbolic_comparisons_in_conditions_cover_supported_values(self):
+        output = []
+        run_source('''
+create age = 20
+create name = "Shyam"
+create isStudent = true
+if age > 18
+    show "greater"
+end
+if age < 21
+    show "less"
+end
+if age >= 20
+    show "greater or equal"
+end
+if age <= 20
+    show "less or equal"
+end
+if age == 20
+    show "equal"
+end
+if age != 21
+    show "not equal"
+end
+if name == "Shyam"
+    show "string equality"
+end
+if isStudent == true
+    show "boolean equality"
+end
+''', output.append)
+        self.assertEqual(
+            output,
+            [
+                "greater",
+                "less",
+                "greater or equal",
+                "less or equal",
+                "equal",
+                "not equal",
+                "string equality",
+                "boolean equality",
+            ],
+        )
+
+    def test_invalid_symbolic_condition_reports_clear_error(self):
+        with self.assertRaisesRegex(
+            ShyamLangError, r"Line 2: Invalid condition\."
+        ):
+            run_source("create age = 20\nif age >=\nend")
 
     def test_else_if_grade_example(self):
         output = []
@@ -453,7 +504,7 @@ show age
 
     def test_length_rejects_non_string_value_with_line_number(self):
         with self.assertRaisesRegex(
-            ShyamLangError, r"Line 2: length requires a string value\."
+            ShyamLangError, r"Line 2: length requires a string or array value\."
         ):
             run_source("create age = 20\nshow length of age")
 

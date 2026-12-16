@@ -14,7 +14,7 @@ SUBTRACT_PATTERN = re.compile(r"subtract\s+(.+?)\s+from\s+(.+)")
 MULTIPLY_PATTERN = re.compile(r"multiply\s+(.+?)\s+and\s+(.+)")
 DIVIDE_PATTERN = re.compile(r"divide\s+(.+?)\s+by\s+(.+)")
 REMAINDER_PATTERN = re.compile(r"remainder\s+of\s+(.+?)\s+divided\s+by\s+(.+)")
-Value = str | int | float | bool
+Value = str | int | float | bool | list["Value"]
 
 
 class ShyamLangError(Exception):
@@ -30,7 +30,14 @@ class ExpressionEvaluator:
         if isinstance(node, ast.Constant) and type(node.value) in (int, float, bool, str):
             return node.value
 
+        if isinstance(node, ast.List):
+            return [self.evaluate(element) for element in node.elts]
+
         if isinstance(node, ast.Name):
+            if node.id == "true":
+                return True
+            if node.id == "false":
+                return False
             if node.id not in self.variables:
                 raise ShyamLangError(
                     f"Line {self.line_number}: Variable '{node.id}' is not defined."
@@ -70,15 +77,23 @@ class ExpressionEvaluator:
         if isinstance(node, ast.Compare) and len(node.ops) == 1:
             left = self.evaluate(node.left)
             right = self.evaluate(node.comparators[0])
-            self.require_number(left)
-            self.require_number(right)
-            if isinstance(node.ops[0], ast.Gt):
+            operator = node.ops[0]
+            if isinstance(operator, (ast.Gt, ast.Lt, ast.GtE, ast.LtE)):
+                if type(left) not in (int, float) or type(right) not in (int, float):
+                    raise ShyamLangError(
+                        f"Line {self.line_number}: Comparison requires numeric operands."
+                    )
+            if isinstance(operator, ast.Gt):
                 return left > right
-            if isinstance(node.ops[0], ast.Lt):
+            if isinstance(operator, ast.Lt):
                 return left < right
-            if isinstance(node.ops[0], ast.Eq):
+            if isinstance(operator, ast.GtE):
+                return left >= right
+            if isinstance(operator, ast.LtE):
+                return left <= right
+            if isinstance(operator, ast.Eq):
                 return left == right
-            if isinstance(node.ops[0], ast.NotEq):
+            if isinstance(operator, ast.NotEq):
                 return left != right
 
         raise ShyamLangError(f"Line {self.line_number}: Invalid expression.")
@@ -300,7 +315,12 @@ def evaluate_condition(text: str, variables: dict[str, Value], line_number: int)
     if any(marker in text for marker in ("is greater", "is less", "is equal", "is not equal")):
         raise ShyamLangError(f"Line {line_number}: Invalid comparison syntax.")
 
-    value = parse_value(text, line_number, variables)
+    try:
+        value = parse_value(text, line_number, variables)
+    except ShyamLangError as error:
+        if str(error) == f"Line {line_number}: Invalid expression.":
+            raise ShyamLangError(f"Line {line_number}: Invalid condition.") from None
+        raise
     return bool(value)
 
 
