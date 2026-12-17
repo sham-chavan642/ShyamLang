@@ -4,7 +4,12 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from ShyamLang.main import ShyamLangError, main, run_source
+try:
+    from ShyamLang.main import ShyamLangError, main, run_source
+except ModuleNotFoundError as error:
+    if error.name != "ShyamLang":
+        raise
+    from main import ShyamLangError, main, run_source
 
 
 class ShyamLangInterpreterTests(unittest.TestCase):
@@ -113,6 +118,163 @@ show quotient
         run_source(source, output.append)
 
         self.assertEqual(output, ["99.5", "30", "20", "30", "15", "2.5"])
+
+    def test_logical_expressions_short_circuit_and_follow_precedence(self):
+        output = []
+        run_source('''
+show true or missing == 1
+show false and missing == 1
+show not false and 2 < 3 < 4
+''', output.append)
+        self.assertEqual(output, ["true", "false", "true"])
+
+    def test_arrays_support_indexing_concatenation_and_language_display(self):
+        output = []
+        run_source('''
+create first = [1, true]
+create second = first + ["Shyam"]
+show second
+show second[0]
+show second[1]
+show second[2]
+show type of second
+''', output.append)
+        self.assertEqual(output, ["[1, true, Shyam]", "1", "true", "Shyam", "array"])
+
+    def test_array_index_errors_are_friendly(self):
+        with self.assertRaisesRegex(ShyamLangError, r"Line 2: Array index is out of range\."):
+            run_source("create values = [1]\nshow values[1]")
+        with self.assertRaisesRegex(ShyamLangError, r"Line 2: Array indexes must be integers\."):
+            run_source('create values = [1]\nshow values["0"]')
+
+    def test_explicit_value_conversions(self):
+        output = []
+        run_source('''
+create age = integer of "20"
+create price = float of "2.5"
+create label = string of age
+create active = boolean of 1
+show age + 1
+show price
+show label
+show active
+''', output.append)
+        self.assertEqual(output, ["21", "2.5", "20", "true"])
+
+    def test_boolean_conversion_and_english_comparisons_preserve_strings(self):
+        output = []
+        run_source('''
+create disabled = boolean of "false"
+create enabled = boolean of "TRUE"
+create phrase = "the phrase is greater than something"
+if phrase is equal to "the phrase is greater than something"
+    show disabled
+    show enabled
+end
+''', output.append)
+        self.assertEqual(output, ["false", "true"])
+
+    def test_while_for_break_continue_and_nested_loops(self):
+        output = []
+        run_source('''
+create index = 0
+create total = 0
+while index < 5
+    set index = index + 1
+    if index == 2
+        continue
+    end
+    if index == 5
+        break
+    end
+    set total = total + index
+end
+create pairs = [[1, 2], [3]]
+for row in pairs
+    for item in row
+        set total = total + item
+    end
+end
+show total
+''', output.append)
+        self.assertEqual(output, ["14"])
+
+    def test_for_loop_iterates_arrays_and_breaks(self):
+        output = []
+        run_source('''
+create values = [1, 2, 3, 4]
+create total = 0
+for value in values
+    if value == 4
+        break
+    end
+    set total = total + value
+end
+show total
+''', output.append)
+        self.assertEqual(output, ["6"])
+
+    def test_while_loop_iteration_limit_is_friendly(self):
+        with self.assertRaisesRegex(
+            ShyamLangError, r"Line 1: While loop exceeded 10000 iterations\."
+        ):
+            run_source("while true\nend")
+
+    def test_functions_parameters_return_recursion_and_scope(self):
+        output = []
+        run_source('''
+create total = 10
+function add_to_total(amount)
+    create temporary = total + amount
+    set total = temporary
+    return temporary
+end
+function factorial(value)
+    if value <= 1
+        return 1
+    else
+        return value * factorial(value - 1)
+    end
+end
+show add_to_total(5)
+show total
+show factorial(5)
+''', output.append)
+        self.assertEqual(output, ["15", "15", "120"])
+
+    def test_function_errors_and_top_level_return(self):
+        with self.assertRaisesRegex(ShyamLangError, r"Function 'missing' is not defined"):
+            run_source("show missing()")
+        with self.assertRaisesRegex(ShyamLangError, r"expects 1 argument\(s\), got 0"):
+            run_source("function one(value)\nreturn value\nend\nshow one()")
+        with self.assertRaisesRegex(ShyamLangError, r"return can only be used inside a function"):
+            run_source("return 1")
+
+    def test_function_without_parameters_uses_a_local_scope(self):
+        output = []
+        run_source('''
+function local_value()
+    create answer = 7
+    return answer
+end
+show local_value()
+''', output.append)
+        self.assertEqual(output, ["7"])
+
+    def test_array_update_append_and_iteration(self):
+        output = []
+        run_source('''
+create values = [1, 2]
+set values[0] = 4
+append 3 to values
+create total = 0
+for item in values
+    set total = total + item
+end
+show values
+show total
+''', output.append)
+        self.assertEqual(output, ["[4, 2, 3]", "9"])
 
     def test_supports_variable_reassignment_and_comparisons(self):
         output = []

@@ -1,0 +1,21 @@
+# Summarize a small collection of test scores.
+create scores = [78, 92, 85]
+
+function average_score()
+    create total = 0
+    create score_count = length of scores
+    for score in scores
+        set total = total + score
+    end
+    return total / score_count
+end
+
+create average = average_score()
+create score_count = length of scores
+show "Average: " + average
+
+if average >= 85 and score_count > 0
+    show "Result: strong"
+else
+    show "Result: keep practicing"
+end
