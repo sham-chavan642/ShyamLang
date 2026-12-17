@@ -2,20 +2,20 @@
 
 ShyamLang is a simple, English-like programming language designed to be beginner-friendly.
 
-## Requirements
+## Developer Setup
 
 - Python 3.10 or newer
 - No third-party packages
 
-## Run a Program
-
-Run a `.shyam` file from the project directory:
+Clone or download the repository, then run a `.shyam` source file from its root:
 
 ```powershell
 python main.py hello.shyam
+python main.py mini_project.shyam
 ```
 
 On Windows, `py main.py hello.shyam` can be used if the Python launcher is installed.
+There is no packaged installer or global `shyam` command yet.
 
 ## Language Basics
 
@@ -98,7 +98,7 @@ show age > 18
 
 Division by zero is rejected with a line-numbered error.
 
-## Day 3 Features
+## Input, Strings, and Types
 
 Use `ask` to request user input. The entered text is stored in the special `answer` variable:
 
@@ -126,7 +126,7 @@ show type of marks
 show type of isStudent
 ```
 
-Type names are `string`, `integer`, `float`, and `boolean`. Division by zero and malformed commands report the source line number.
+Type names are `string`, `integer`, `float`, `boolean`, and `array`. Convert values with `string of value`, `integer of value`, `float of value`, or `boolean of value`. Invalid conversions report a line-numbered language error.
 
 ## Conditional Statements
 
@@ -181,6 +181,74 @@ end
 Conditional blocks can be nested. Statements in a false branch are not executed. Missing `end` keywords, malformed comparisons, and misplaced `else` statements produce line-numbered errors.
 
 Lines beginning with `#` are comments. A `#` inside a quoted string is preserved. Blank lines are ignored and commands execute from top to bottom. Variables must be created before they are used or reassigned. On invalid syntax or values, ShyamLang reports the source line and stops with a nonzero exit code.
+
+## Loops
+
+`while` repeats while its condition is true. `for` iterates over an array. Both use `end`; `break` exits the nearest loop and `continue` advances it. Loops can be nested:
+
+```text
+create values = [1, 2, 3, 4]
+create total = 0
+for value in values
+    if value == 4
+        break
+    end
+    set total = total + value
+end
+show total
+```
+
+While loops stop with a friendly error after 10,000 iterations so an accidental infinite loop cannot run indefinitely.
+
+## Functions
+
+Declare functions with `function name(parameters)` and close them with `end`. Call them with standard expression syntax and return a value with `return`:
+
+```text
+function add(left, right)
+    return left + right
+end
+
+create result = add(10, 20)
+show result
+```
+
+Function parameters and variables declared inside a function are local. Functions can read and update variables from the main program. Calls are limited to 100 nested levels.
+
+## Arrays
+
+Arrays use square-bracket literals, zero-based indexing, and can contain nested arrays and mixed supported values. Update an element with `set values[index] = value`, add one with `append value to values`, join arrays with `+`, and get their size with `length of values`:
+
+```text
+create names = ["Ada", "Grace"]
+set names[0] = "Shyam"
+append "Linus" to names
+show names[0]
+show length of names
+```
+
+`for name in names` visits each item. Invalid indexes and non-array operations produce line-numbered errors.
+
+## Errors and Limitations
+
+Syntax and runtime errors include the source line. The interpreter evaluates expressions through a restricted Python AST visitor; it does not use Python `eval()` or `exec()` to run ShyamLang code. Unsupported AST operations and malformed commands are rejected.
+
+ShyamLang is an early interpreter, not yet a distributable package. It does not currently provide modules/imports, dictionaries, classes, file I/O, a REPL, static type declarations, or array deletion. `ask` returns text through the special `answer` variable; convert it explicitly when numeric input is needed. The parser uses one statement per line and explicit `end` markers for blocks.
+
+## Mini-Project
+
+Run the included score summary, which combines an array, a function, a `for` loop, arithmetic, and a conditional:
+
+```powershell
+python main.py mini_project.shyam
+```
+
+Expected output:
+
+```text
+Average: 85.0
+Result: strong
+```
 
 ## Run Tests
 
