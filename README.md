@@ -233,7 +233,7 @@ show length of names
 
 Syntax and runtime errors include the source line. The interpreter evaluates expressions through a restricted Python AST visitor; it does not use Python `eval()` or `exec()` to run ShyamLang code. Unsupported AST operations and malformed commands are rejected.
 
-ShyamLang is an early interpreter, not yet a distributable package. It does not currently provide modules/imports, dictionaries, classes, file I/O, a REPL, static type declarations, or array deletion. `ask` returns text through the special `answer` variable; convert it explicitly when numeric input is needed. The parser uses one statement per line and explicit `end` markers for blocks.
+ShyamLang is an early interpreter, not yet a distributable package. It does not currently provide modules/imports, dictionaries, classes, file I/O, a REPL, static type declarations, or array deletion. Declare functions before their first call. Prefix helpers such as `length of` must be assigned before they are combined with a larger expression. `ask` returns text through the special `answer` variable; convert it explicitly when numeric input is needed. The parser uses one statement per line and explicit `end` markers for blocks.
 
 ## Mini-Project
 
