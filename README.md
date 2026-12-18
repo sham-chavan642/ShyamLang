@@ -2,20 +2,35 @@
 
 ShyamLang is a simple, English-like programming language designed to be beginner-friendly.
 
-## Developer Setup
+## Installation and CLI
 
-- Python 3.10 or newer
-- No third-party packages
+- Python 3.10 or newer for source development
+- No third-party runtime dependencies
 
-Clone or download the repository, then run a `.shyam` source file from its root:
+Install from the repository during development:
 
 ```powershell
-python main.py hello.shyam
-python main.py mini_project.shyam
+python -m pip install -e .
+shyam --version
+shyam hello.shyam
 ```
 
-On Windows, `py main.py hello.shyam` can be used if the Python launcher is installed.
-There is no packaged installer or global `shyam` command yet.
+Without installing the console script:
+
+```powershell
+python -m shyamlang hello.shyam
+python main.py hello.shyam
+```
+
+Available CLI commands:
+
+```text
+shyam run hello.shyam
+shyam check hello.shyam
+shyam init my-project
+shyam --help
+shyam --version
+```
 
 ## Language Basics
 
@@ -229,11 +244,26 @@ show length of names
 
 `for name in names` visits each item. Invalid indexes and non-array operations produce line-numbered errors.
 
-## Errors and Limitations
+## Dictionaries
+
+```text
+create person = {"name": "Shyam", "age": 20}
+show person["name"]
+set person["age"] = 21
+delete "age" from person
+```
+
+## Standard Library
+
+Core built-ins include `abs`, `round`, `min`, `max`, `pow`, `sqrt`, `random`, `length`, `range`, `sort`, `reverse`, `search`, `append`, `remove`, `pop`, string helpers, safe file helpers, and date/time helpers. File operations are restricted to the project working directory.
+
+## Errors and Verified Limitations
 
 Syntax and runtime errors include the source line. The interpreter evaluates expressions through a restricted Python AST visitor; it does not use Python `eval()` or `exec()` to run ShyamLang code. Unsupported AST operations and malformed commands are rejected.
 
-ShyamLang is an early interpreter, not yet a distributable package. It does not currently provide modules/imports, dictionaries, classes, file I/O, a REPL, static type declarations, or array deletion. Declare functions before their first call. Prefix helpers such as `length of` must be assigned before they are combined with a larger expression. `ask` returns text through the special `answer` variable; convert it explicitly when numeric input is needed. The parser uses one statement per line and explicit `end` markers for blocks.
+Verified in the current milestone: variables, expressions, conditions, loops, functions, arrays, dictionaries, core built-ins, safe file I/O, CLI commands, and automated tests. Not yet implemented: custom modules, classes and inheritance, exception handling, lambdas/generators, REPL, HTTP/database/AI integrations, package management, and standalone Windows installer. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for the exact status.
+
+Declare functions before their first call. `ask` returns text through the special `answer` variable; convert it explicitly when numeric input is needed. The parser uses one statement per line and explicit `end` markers for blocks.
 
 ## Mini-Project
 
