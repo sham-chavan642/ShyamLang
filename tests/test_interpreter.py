@@ -2,6 +2,10 @@ import io
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+try:
+    from shyamlang.cli import main as cli_main
+except ModuleNotFoundError:
+    cli_main = None
 from pathlib import Path
 
 try:
@@ -85,6 +89,26 @@ show is_employed
 
         self.assertEqual(result, 0)
         self.assertEqual(stdout.getvalue(), "22\n")
+
+    def test_cli_check_run_and_init(self):
+        if cli_main is None:
+            self.skipTest("shyamlang package is unavailable")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source_file = root / "valid.shyam"
+            source_file.write_text('show "valid"\n', encoding="utf-8")
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                check_result = cli_main(["check", str(source_file)])
+            self.assertEqual(check_result, 0)
+            self.assertIn("OK:", stdout.getvalue())
+
+            project = root / "demo-project"
+            with redirect_stdout(io.StringIO()):
+                init_result = cli_main(["init", str(project)])
+            self.assertEqual(init_result, 0)
+            self.assertTrue((project / "hello.shyam").is_file())
+            self.assertTrue((project / "shyam.json").is_file())
 
     def test_cli_reports_source_errors_to_stderr(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -669,6 +693,88 @@ show age
             ShyamLangError, r"Line 2: length requires a string or array value\."
         ):
             run_source("create age = 20\nshow length of age")
+
+    def test_dictionaries_support_literals_access_and_update(self):
+        output = []
+        run_source('''
+create person = {"name": "Shyam", "age": 20}
+show person["name"]
+set person["age"] = 21
+show person["age"]
+show type of person
+''', output.append)
+        self.assertEqual(output, ["Shyam", "21", "dictionary"])
+
+    def test_power_range_and_collection_built_ins(self):
+        output = []
+        run_source('''
+show 2 ** 8
+create values = range(1, 6)
+show values
+show length(values)
+show sort([3, 1, 2])
+show reverse([1, 2, 3])
+show search([10, 20, 30], 20)
+''', output.append)
+        self.assertEqual(output, ["256", "[1, 2, 3, 4, 5]", "5", "[1, 2, 3]", "[3, 2, 1]", "1"])
+
+    def test_range_iterates_in_for_loops(self):
+        output = []
+        run_source('''
+create total = 0
+for value in range(1, 6)
+    set total = total + value
+end
+show total
+''', output.append)
+        self.assertEqual(output, ["15"])
+
+    def test_string_built_ins(self):
+        output = []
+        run_source('''
+show uppercase("shyam")
+show lowercase("SHYAM")
+show replace("I am new", "new", "ready")
+show split("a,b,c", ",")
+show trim("  shyam  ")
+show join("-", ["a", "b", "c"])
+''', output.append)
+        self.assertEqual(output, ["SHYAM", "shyam", "I am ready", "[a, b, c]", "shyam", "a-b-c"])
+
+    def test_dictionary_delete_and_iteration(self):
+        output = []
+        run_source('''
+create person = {"name": "Shyam", "age": 20}
+delete "age" from person
+show person
+for key in person
+    show key
+end
+''', output.append)
+        self.assertEqual(output, ["{name: Shyam}", "name"])
+
+    def test_collection_and_file_built_ins(self):
+        output = []
+        run_source('''
+create values = [1, 2, 3]
+create added = append(values, 4)
+create removed = remove(added, 2)
+show pop(removed)
+show removed
+show write_file("test-output.txt", "Hello")
+show append_file("test-output.txt", " Shyam")
+show read_file("test-output.txt")
+show file_exists("test-output.txt")
+''', output.append)
+        self.assertEqual(output, ["4", "[1, 3, 4]", "true", "true", "Hello Shyam", "true"])
+        Path("test-output.txt").unlink(missing_ok=True)
+
+    def test_file_access_rejects_paths_outside_project_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            outside = Path(directory) / "secret.txt"
+            outside.write_text("secret", encoding="utf-8")
+            with self.assertRaisesRegex(ShyamLangError, r"file access is restricted"):
+                run_source(f'show read_file("{outside.as_posix()}")')
 
     def test_day_three_example_program(self):
         output = []
