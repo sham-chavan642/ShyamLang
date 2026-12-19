@@ -2,6 +2,8 @@
 
 ShyamLang is a simple, English-like programming language designed to be beginner-friendly.
 
+See [NOTES.md](NOTES.md) for the complete beginner-friendly English guide to variables, operators, conditions, loops, functions, arrays, dictionaries, built-ins, files, and errors.
+
 ## Installation and CLI
 
 - Python 3.10 or newer for source development
