@@ -9,6 +9,7 @@ Last verified: 2026-12-19
 - Last completed milestone: Day 1 - lexical comment, quote, and escape handling
 - Remaining milestones: Days 2-30
 - Sprint status: In progress
+- Latest commit: `155a59e` - feat: improve lexer token handling
 
 | Day | Target | Status |
 |---|---|---|
