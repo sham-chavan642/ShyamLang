@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 from typing import Callable
 
+from shyamlang.lexer import LexerError, lex_source, scan_line
+
 Value = str | int | float | bool | None | list["Value"] | dict[str, "Value"]
 NAME = r"[A-Za-z_][A-Za-z0-9_]*"
 CREATE = re.compile(rf"create\s+({NAME})\s*=\s*(.+)")
@@ -239,8 +241,8 @@ def parse_value(text: str, line: int, variables: Environment, caller) -> Value:
             return method(value)
     if text.startswith("length of "):
         value = parse_value(text[10:], line, variables, caller)
-        if isinstance(value, (str, list)): return len(value)
-        raise ShyamLangError(f"Line {line}: length requires a string or array value.")
+        if isinstance(value, (str, list, dict)): return len(value)
+        raise ShyamLangError(f"Line {line}: length requires a string, array, or dictionary value.")
     if text.startswith("type of "):
         return type_name(parse_value(text[8:], line, variables, caller))
     if STRING.fullmatch(text): return parse_string(text, line)
@@ -253,17 +255,14 @@ def parse_value(text: str, line: int, variables: Environment, caller) -> Value:
 
 
 def strip_comment(text: str) -> str:
-    quoted = escaped = False
-    for index, char in enumerate(text):
-        if quoted and escaped: escaped = False
-        elif quoted and char == "\\": escaped = True
-        elif char == '"': quoted = not quoted
-        elif char == "#" and not quoted: return text[:index]
-    return text
+    return scan_line(text, 1)
 
 
 def run_source(source: str, output: Callable[[str], None] = print, input_fn: Callable[[str], str] = input) -> None:
-    lines = [(number, clean.strip()) for number, raw in enumerate(source.splitlines(),1) if (clean := strip_comment(raw).strip())]
+    try:
+        lines = lex_source(source)
+    except LexerError as error:
+        raise ShyamLangError(f"Line {error.line}: {error.message}") from None
     variables = Environment()
     functions = {}
     call_depth = 0

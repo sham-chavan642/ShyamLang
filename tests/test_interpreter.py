@@ -2,6 +2,7 @@ import io
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from unittest.mock import patch
 try:
     from shyamlang.cli import main as cli_main
 except ModuleNotFoundError:
@@ -17,6 +18,23 @@ except ModuleNotFoundError as error:
 
 
 class ShyamLangInterpreterTests(unittest.TestCase):
+    def test_lexer_reports_unterminated_string_with_line_number(self):
+        with self.assertRaisesRegex(
+            ShyamLangError,
+            r"Line 2: Unterminated string literal\."
+        ):
+            run_source('show "complete"\nshow "unterminated')
+
+    def test_lexer_preserves_hash_in_strings_and_strips_trailing_comment(self):
+        output = []
+        run_source('show "topic #1" # this comment is ignored\n', output.append)
+        self.assertEqual(output, ["topic #1"])
+
+    def test_lexer_accepts_escaped_quotes_in_strings(self):
+        output = []
+        run_source(r'show "Say \"hello\""' + '\n', output.append)
+        self.assertEqual(output, ['Say "hello"'])
+
     def test_string_methods_uppercase_lowercase(self):
         output = []
         run_source(
@@ -38,7 +56,10 @@ class ShyamLangInterpreterTests(unittest.TestCase):
             run_source("show uppercase 123")
         with self.assertRaisesRegex(ShyamLangError, r"Line 1: lowercase requires a string value."):
             run_source("show lowercase true")
-        with self.assertRaisesRegex(ShyamLangError, r"Line 2: length requires a string or array value."):
+        with self.assertRaisesRegex(
+            ShyamLangError,
+            r"Line 2: length requires a string, array, or dictionary value\.",
+        ):
             run_source("create n = 10\nshow length of n")
     def test_shows_string_and_stored_values(self):
         output = []
@@ -121,6 +142,20 @@ show is_employed
 
         self.assertEqual(result, 1)
         self.assertIn("Line 1: Variable 'absent' is not defined.", stderr.getvalue())
+
+    def test_cli_check_does_not_prompt_for_input(self):
+        if cli_main is None:
+            self.skipTest("shyamlang package is unavailable")
+        with tempfile.TemporaryDirectory() as directory:
+            source_file = Path(directory) / "prompt.shyam"
+            source_file.write_text('ask "Enter a value"\n', encoding="utf-8")
+            stdout = io.StringIO()
+            with redirect_stdout(stdout), patch("sys.stdin", io.StringIO("")):
+                result = cli_main(["check", str(source_file)])
+
+        self.assertEqual(result, 0)
+        self.assertIn("OK:", stdout.getvalue())
+        self.assertNotIn("Enter a value", stdout.getvalue())
 
     def test_supports_decimal_values_and_arithmetic_precedence(self):
         output = []
@@ -690,9 +725,18 @@ show age
 
     def test_length_rejects_non_string_value_with_line_number(self):
         with self.assertRaisesRegex(
-            ShyamLangError, r"Line 2: length requires a string or array value\."
+            ShyamLangError, r"Line 2: length requires a string, array, or dictionary value\."
         ):
             run_source("create age = 20\nshow length of age")
+
+    def test_length_supports_dictionaries_in_both_forms(self):
+        output = []
+        run_source('''
+create person = {"name": "Shyam", "age": 20}
+show length of person
+show length(person)
+''', output.append)
+        self.assertEqual(output, ["2", "2"])
 
     def test_dictionaries_support_literals_access_and_update(self):
         output = []

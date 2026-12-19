@@ -141,7 +141,7 @@ show type of marks
 show type of isStudent
 ```
 
-Type names are `string`, `integer`, `float`, `boolean`, and `array`. Convert values with `string of value`, `integer of value`, `float of value`, or `boolean of value`. Invalid conversions report a line-numbered language error.
+Type names are `string`, `integer`, `float`, `boolean`, `null`, `array`, and `dictionary`. Convert values with `string of value`, `integer of value`, `float of value`, or `boolean of value`. Invalid conversions report a line-numbered language error.
 
 ## Conditional Statements
 
@@ -195,7 +195,7 @@ end
 
 Conditional blocks can be nested. Statements in a false branch are not executed. Missing `end` keywords, malformed comparisons, and misplaced `else` statements produce line-numbered errors.
 
-Lines beginning with `#` are comments. A `#` inside a quoted string is preserved. Blank lines are ignored and commands execute from top to bottom. Variables must be created before they are used or reassigned. On invalid syntax or values, ShyamLang reports the source line and stops with a nonzero exit code.
+Lines beginning with `#` are comments. A `#` inside a quoted string is preserved, and trailing comments are ignored outside strings. Escape a quote inside a string with `\"`. Unterminated string literals report their source line and stop execution. Blank lines are ignored and commands execute from top to bottom. Variables must be created before they are used or reassigned. On invalid syntax or values, ShyamLang reports the source line and stops with a nonzero exit code.
 
 ## Loops
 
@@ -252,6 +252,8 @@ show person["name"]
 set person["age"] = 21
 delete "age" from person
 ```
+
+Use `length of person` or `length(person)` to get the number of dictionary entries.
 
 ## Standard Library
 
