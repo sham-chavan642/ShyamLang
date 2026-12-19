@@ -41,7 +41,11 @@ def _check_file(path: Path) -> int:
         print(f"Error: file '{path}' does not exist.", file=sys.stderr)
         return 1
     try:
-        run_source(_read_source(path), output=lambda _value: None)
+        run_source(
+            _read_source(path),
+            output=lambda _value: None,
+            input_fn=lambda _prompt: "",
+        )
         print(f"OK: {path}")
         return 0
     except ShyamLangError as error:
